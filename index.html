@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f7f2" />
+    <meta
+      name="description"
+      content="Explore seven nested vector worlds, from a twilight skyline to a silicon atom."
+    />
+    <title>SCALE — An infinite zoom atlas</title>
+    <link rel="icon" href="/scale.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/scale.svg" width="34" height="34" alt="" /><b>SCALE</b>
+      </div>
+      <span class="strap">An infinite zoom atlas</span
+      ><button id="help"><i data-icon="book"></i> Field guide</button>
+    </header>
+    <main>
+      <section class="viewer" aria-label="Zoom observatory">
+        <div id="stage">
+          <div id="view" role="img" aria-label="Animated vector world"></div>
+          <div class="shade"></div>
+          <div class="hud top">
+            <span class="live"><b></b> LIVE VIEW</span
+            ><button id="expand" aria-label="Enter fullscreen">
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+          <div class="reticle"><span id="target"></span></div>
+          <div class="hud bottom">
+            <div>
+              <div class="overline" id="world-number"></div>
+              <h1 id="title"></h1>
+              <p id="description"></p>
+            </div>
+            <div class="magnitude">
+              <span>SCALE</span><strong id="scale"></strong>
+            </div>
+          </div>
+        </div>
+        <div class="transport">
+          <button id="play">
+            <i data-icon="play"></i><span>Auto-Dive</span></button
+          ><span class="divider"></span>
+          <div class="depth">
+            <label for="zoom">ZOOM DEPTH</label
+            ><output for="zoom" id="depth">0.00</output>
+          </div>
+          <div class="track">
+            <div class="ticks"></div>
+            <input
+              id="zoom"
+              type="range"
+              min="0"
+              max="7"
+              value="0"
+              step=".001"
+              aria-label="Zoom depth"
+            />
+          </div>
+          <div class="steps">
+            <button id="minus" aria-label="Zoom out">−</button
+            ><button id="plus" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+      </section>
+      <section class="index" aria-labelledby="index-title">
+        <div class="index-head">
+          <h2 id="index-title">World index</h2>
+          <span><b id="current">01</b> / 07</span>
+        </div>
+        <div id="worlds"></div>
+      </section>
+      <footer>
+        <span><i data-icon="mouse"></i> Scroll or pinch to explore</span
+        ><span>MACRO <em></em> MICRO</span>
+      </footer>
+    </main>
+    <dialog>
+      <div class="dialog-heading">
+        <h2>Field guide</h2>
+        <button id="close" aria-label="Close field guide">×</button>
+      </div>
+      <p>
+        Follow one lit apartment window down to a silicon atom. Each world opens
+        at the crosshair.
+      </p>
+      <dl>
+        <dt>Zoom</dt>
+        <dd>Scroll, pinch, drag the depth slider, or use the arrow keys.</dd>
+        <dt>Auto-Dive</dt>
+        <dd>Press Space to start or pause a continuous dive.</dd>
+        <dt>Jump to a world</dt>
+        <dd>Select its illustration in the world index or press 1–7.</dd>
+      </dl>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

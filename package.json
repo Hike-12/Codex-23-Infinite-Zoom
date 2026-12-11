@@ -1,1 +1,22 @@
-{"name":"scale-infinite-zoom","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build","preview":"vite preview","verify":"node tests/verify.mjs"},"devDependencies":{"vite":"^7.2.0","typescript":"~5.9.3","playwright":"^1.56.1"}}
+{
+  "name": "scale-infinite-zoom",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify": "node tests/verify.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.0"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/instrument-serif": "^5.3.1"
+  }
+}
