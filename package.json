@@ -1,0 +1,1 @@
+{"name":"scale-infinite-zoom","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build","preview":"vite preview","verify":"node tests/verify.mjs"},"devDependencies":{"vite":"^7.2.0","typescript":"~5.9.3","playwright":"^1.56.1"}}
