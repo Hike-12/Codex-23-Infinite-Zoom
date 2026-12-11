@@ -30,8 +30,26 @@ document.querySelectorAll<HTMLElement>("[data-icon]").forEach((el) => {
   el.innerHTML = icon(el.dataset.icon as keyof typeof icons);
 });
 const number = (i: number) => String(i + 1).padStart(2, "0");
-const magnitude = (exponent: number) =>
-  "10<sup>" + String(exponent).replace("-", "−") + "</sup> m";
+const ticks = worlds.map((world, i) => {
+  const tick = document.createElement("button");
+  tick.textContent = world.scaleLabel;
+  tick.setAttribute("aria-label", world.scaleLabel + ", " + world.name);
+  tick.onclick = () => engine.seek(i);
+  get("rail").append(tick);
+  return tick;
+});
+function measure(z: number) {
+  const index = Math.min(6, Math.floor(z));
+  const start = Math.log10(worlds[index].meters);
+  const end =
+    index < 6 ? Math.log10(worlds[index + 1].meters) : start - Math.log10(64);
+  const meters = 10 ** (start + (end - start) * (z - index));
+  const [mantissa, exponent] = meters.toExponential(1).split("e");
+  const superscript = [...String(Number(exponent))]
+    .map((ch) => (ch === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(ch)]))
+    .join("");
+  return mantissa + " × 10" + superscript + " m";
+}
 const cards = worlds.map((world, i) => {
   const card = document.createElement("button");
   card.className = "card";
@@ -40,9 +58,9 @@ const cards = worlds.map((world, i) => {
     '<canvas aria-hidden="true"></canvas><div class="card-info"><span>' +
     number(i) +
     "</span><span>" +
-    magnitude(world.exponent) +
+    world.scaleLabel +
     "</span></div><strong>" +
-    world.short +
+    world.name +
     "</strong>";
   card.onclick = () => engine.seek(i);
   get("worlds").append(card);
@@ -87,14 +105,22 @@ new ResizeObserver(resize).observe(canvas);
 let previousLayer = -1,
   lastReadout = "",
   lastDiving: boolean | undefined;
+let measuredZ = -1;
 function updateHud() {
+  if (measuredZ !== engine.z) {
+    get("meters").textContent = measure(engine.z);
+    measuredZ = engine.z;
+  }
   const i = Math.min(6, Math.round(engine.z));
   if (previousLayer !== i) {
     const w = worlds[i];
     get("world-number").textContent = "WORLD " + number(i) + " / 07";
     get("title").textContent = w.name;
     get("description").textContent = w.description;
-    get("scale").innerHTML = magnitude(w.exponent);
+    get("layer-name").textContent = w.name;
+    ticks.forEach((tick, k) =>
+      tick.setAttribute("aria-current", String(i === k)),
+    );
     get("target").textContent = w.target;
     get("current").textContent = number(i);
     cards.forEach((c, k) => c.setAttribute("aria-current", String(k === i)));
@@ -103,6 +129,10 @@ function updateHud() {
   if (lastDiving !== engine.diving) {
     play.setAttribute("aria-pressed", String(engine.diving));
     play.querySelector("i")!.innerHTML = icon(engine.diving ? "pause" : "play");
+    play.setAttribute(
+      "aria-label",
+      engine.diving ? "Pause Auto-Dive" : "Play Auto-Dive",
+    );
     play.querySelector("span")!.textContent = engine.diving
       ? "Pause dive"
       : "Auto-Dive";
@@ -147,7 +177,23 @@ bindGestures(canvas, engine);
 range.oninput = () => engine.seek(range.valueAsNumber);
 get("minus").onclick = () => engine.seek(engine.target - 0.25);
 get("plus").onclick = () => engine.seek(engine.target + 0.25);
-play.onclick = () => engine.toggle();
+play.onclick = () => {
+  engine.toggle();
+  syncDirection();
+};
+function syncDirection() {
+  get("reverse").setAttribute("aria-pressed", String(engine.direction === -1));
+}
+get("reverse").onclick = () => {
+  engine.reverse();
+  syncDirection();
+};
+function dismissHint() {
+  get("hint").classList.add("dismissed");
+}
+viewer.addEventListener("wheel", dismissHint, { once: true, passive: true });
+document.addEventListener("pointerdown", dismissHint, { once: true });
+document.addEventListener("keydown", dismissHint, { once: true });
 get("help").onclick = () => dialog.showModal();
 get("close").onclick = () => dialog.close();
 dialog.onclick = (e) => {
@@ -168,6 +214,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === " " && (e.target === document.body || e.target === canvas)) {
     e.preventDefault();
     engine.toggle();
+    syncDirection();
   }
   if (e.target !== range && e.key.startsWith("Arrow")) {
     e.preventDefault();

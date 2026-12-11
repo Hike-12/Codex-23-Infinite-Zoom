@@ -8,7 +8,7 @@
       name="description"
       content="Explore seven nested vector worlds, from a twilight skyline to a silicon atom."
     />
-    <title>SCALE — An infinite zoom atlas</title>
+    <title>SCALE | An infinite zoom atlas</title>
     <link rel="icon" href="/scale.svg" />
   </head>
   <body>
@@ -25,27 +25,38 @@
           <div id="view" role="img" aria-label="Animated vector world"></div>
           <div class="shade"></div>
           <div class="hud top">
-            <span class="live"><b></b> LIVE VIEW</span
-            ><button id="expand" aria-label="Enter fullscreen">
+            <div class="telemetry">
+              <output id="meters"></output><span aria-hidden="true"> · </span
+              ><span id="layer-name"></span>
+            </div>
+            <button id="expand" aria-label="Enter fullscreen">
               <i data-icon="expand"></i>
             </button>
           </div>
           <div class="reticle"><span id="target"></span></div>
+          <nav id="rail" aria-label="Scale rail"></nav>
           <div class="hud bottom">
             <div>
               <div class="overline" id="world-number"></div>
               <h1 id="title"></h1>
               <p id="description"></p>
-            </div>
-            <div class="magnitude">
-              <span>SCALE</span><strong id="scale"></strong>
+              <span id="hint">Scroll or pinch to zoom</span>
             </div>
           </div>
         </div>
         <div class="transport">
-          <button id="play">
-            <i data-icon="play"></i><span>Auto-Dive</span></button
-          ><span class="divider"></span>
+          <div class="dive-control">
+            <button id="play" aria-label="Play Auto-Dive">
+              <i data-icon="play"></i><span>Auto-Dive</span></button
+            ><button
+              id="reverse"
+              aria-label="Reverse Auto-Dive direction"
+              aria-pressed="false"
+            >
+              Reverse
+            </button>
+          </div>
+          <span class="divider"></span>
           <div class="depth">
             <label for="zoom">ZOOM DEPTH</label
             ><output for="zoom" id="depth">0.00</output>
@@ -75,10 +86,6 @@
         </div>
         <div id="worlds"></div>
       </section>
-      <footer>
-        <span><i data-icon="mouse"></i> Scroll or pinch to explore</span
-        ><span>MACRO <em></em> MICRO</span>
-      </footer>
     </main>
     <dialog>
       <div class="dialog-heading">
@@ -91,11 +98,18 @@
       </p>
       <dl>
         <dt>Zoom</dt>
-        <dd>Scroll, pinch, drag the depth slider, or use the arrow keys.</dd>
+        <dd>
+          Scroll, pinch, or swipe up to zoom in. Swipe down to zoom out. You can
+          also use the depth slider or arrow keys.
+        </dd>
         <dt>Auto-Dive</dt>
-        <dd>Press Space to start or pause a continuous dive.</dd>
+        <dd>
+          Press Space to play or pause. Select Reverse to change direction.
+        </dd>
         <dt>Jump to a world</dt>
-        <dd>Select its illustration in the world index or press 1–7.</dd>
+        <dd>
+          Select a tick on the scale rail, choose a world below, or press 1–7.
+        </dd>
       </dl>
     </dialog>
     <script type="module" src="/src/main.ts"></script>

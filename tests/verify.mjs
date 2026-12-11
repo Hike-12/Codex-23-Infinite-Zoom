@@ -40,60 +40,67 @@ try {
   ];
   const stats = [];
   const depth = () => page.locator("#depth").innerText();
-  for (let i = 0; i < 7; i++) {
-    await page.locator(".card").nth(i).click();
-    await page.waitForFunction(
-      (i) => document.querySelector("#zoom").valueAsNumber === i,
-      i,
-    );
-    const statsAtStop = await page.evaluate(
-      async ({ i, anchor }) => {
-        const start = performance.now(),
-          times = [];
-        let drift = 0;
-        await new Promise((done) => {
-          function sample(t) {
-            const host = document
-              .querySelector("#view")
-              .getBoundingClientRect();
-            const plate = document.querySelector(
-              '.plate[data-world="' + i + '"]:not([hidden]) canvas',
-            );
-            const box = plate.getBoundingClientRect(),
-              transform = plate.getContext("2d").getTransform();
-            const point = new DOMPoint(...anchor).matrixTransform(transform);
-            const x = box.left + (box.width * point.x) / plate.width,
-              y = box.top + (box.height * point.y) / plate.height;
-            drift = Math.max(
-              drift,
-              Math.abs(x - host.left - host.width / 2),
-              Math.abs(y - host.top - host.height / 2),
-            );
-            times.push(t);
-            if (t - start > 1500) done();
-            else requestAnimationFrame(sample);
-          }
-          requestAnimationFrame(sample);
-        });
-        const intervals = times
-          .slice(1)
-          .map((t, j) => t - times[j])
-          .sort((a, b) => a - b);
-        return {
-          world: i,
-          drift: +drift.toFixed(6),
-          fps: +((1000 * intervals.length) / (times.at(-1) - times[0])).toFixed(
-            1,
-          ),
-          p95ms: +intervals[Math.floor(intervals.length * 0.95)].toFixed(1),
-        };
-      },
-      { i, anchor: anchors[i] },
-    );
-    assert.ok(statsAtStop.drift < 0.001, JSON.stringify(statsAtStop));
-    stats.push(statsAtStop);
-    await page.screenshot({ path: ".test-results/world-" + i + ".png" });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+    for (let i = 0; i < 7; i++) {
+      await page.locator("#rail button").nth(i).click();
+      await page.waitForFunction(
+        (i) => document.querySelector("#zoom").valueAsNumber === i,
+        i,
+      );
+      const statsAtStop = await page.evaluate(
+        async ({ i, anchor }) => {
+          const start = performance.now(),
+            times = [];
+          let drift = 0;
+          await new Promise((done) => {
+            function sample(t) {
+              const host = document
+                .querySelector("#view")
+                .getBoundingClientRect();
+              const plate = document.querySelector(
+                '.plate[data-world="' + i + '"]:not([hidden]) canvas',
+              );
+              const box = plate.getBoundingClientRect(),
+                transform = plate.getContext("2d").getTransform();
+              const point = new DOMPoint(...anchor).matrixTransform(transform);
+              const x = box.left + (box.width * point.x) / plate.width,
+                y = box.top + (box.height * point.y) / plate.height;
+              drift = Math.max(
+                drift,
+                Math.abs(x - host.left - host.width / 2),
+                Math.abs(y - host.top - host.height / 2),
+              );
+              times.push(t);
+              if (t - start > 1500) done();
+              else requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+          });
+          const intervals = times
+            .slice(1)
+            .map((t, j) => t - times[j])
+            .sort((a, b) => a - b);
+          return {
+            world: i,
+            drift: +drift.toFixed(6),
+            fps: +(
+              (1000 * intervals.length) /
+              (times.at(-1) - times[0])
+            ).toFixed(1),
+            p95ms: +intervals[Math.floor(intervals.length * 0.95)].toFixed(1),
+          };
+        },
+        { i, anchor: anchors[i] },
+      );
+      assert.ok(statsAtStop.drift < 0.001, JSON.stringify(statsAtStop));
+      stats.push({ ...statsAtStop, width });
+      await page.screenshot({
+        path: ".test-results/" + width + "-world-" + i + ".png",
+      });
+    }
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
   console.table(stats);
   for (const sample of stats)
     assert.ok(
@@ -152,7 +159,17 @@ try {
   console.log("Continuous dive", moving);
   assert.equal(moving.maxLayers, 2);
   assert.ok(moving.error < 0.001);
+  const forwardDepth = Number(await depth());
+  await page.locator("#reverse").click();
+  await page.waitForFunction(
+    (z) => Number(document.querySelector("#depth").textContent) < z - 0.03,
+    forwardDepth,
+  );
   await page.locator("#play").click();
+  const paused = await depth();
+  await page.waitForTimeout(180);
+  assert.equal(await depth(), paused);
+  await page.locator("#reverse").click();
   await page.keyboard.press("1");
   await page.waitForFunction(
     () => document.querySelector("#zoom").value === "0",
@@ -212,6 +229,25 @@ try {
   }
   await page.waitForFunction(
     () => Number(document.querySelector("#depth").textContent) > 0.2,
+  );
+  const beforeSwipe = Number(await depth());
+  for (const [type, y] of [
+    ["touchStart", 320],
+    ["touchMove", 200],
+    ["touchEnd", 0],
+  ]) {
+    await session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y ? [{ x: 120, y, id: 1 }] : [],
+    });
+  }
+  await page.waitForFunction(
+    (z) => Number(document.querySelector("#depth").textContent) > z + 0.18,
+    beforeSwipe,
+  );
+  assert.equal(
+    await page.locator("#hint").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
   );
   assert.deepEqual(errors, []);
   console.log(

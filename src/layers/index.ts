@@ -6,7 +6,8 @@ import type { Anchor } from "../zoomEngine";
 type World = Anchor & {
   name: string;
   short: string;
-  exponent: number;
+  meters: number;
+  scaleLabel: string;
   description: string;
   target: string;
   draw: Draw;
@@ -15,7 +16,8 @@ export const worlds = [
   {
     name: "Twilight City",
     short: "City",
-    exponent: 3,
+    meters: 1000,
+    scaleLabel: "1 km",
     anchorX: 780,
     anchorY: 342,
     target: "Window 14F",
@@ -25,7 +27,8 @@ export const worlds = [
   {
     name: "Late-Night Desk",
     short: "Desk",
-    exponent: 1,
+    meters: 3,
+    scaleLabel: "3 m",
     anchorX: 752,
     anchorY: 332,
     target: "Laptop display",
@@ -36,7 +39,8 @@ export const worlds = [
   {
     name: "Laptop Display",
     short: "Display",
-    exponent: -1,
+    meters: 0.1,
+    scaleLabel: "10 cm",
     anchorX: 814,
     anchorY: 300,
     target: "White pixel",
@@ -44,9 +48,10 @@ export const worlds = [
     draw: display,
   },
   {
-    name: "Subpixel Matrix",
+    name: "RGB Subpixel",
     short: "Subpixels",
-    exponent: -4,
+    meters: 0.0002,
+    scaleLabel: "200 µm",
     anchorX: 738,
     anchorY: 342,
     target: "Silicon substrate",
@@ -56,7 +61,8 @@ export const worlds = [
   {
     name: "Silicon Die",
     short: "Transistor",
-    exponent: -7,
+    meters: 1e-7,
+    scaleLabel: "100 nm",
     anchorX: 725,
     anchorY: 315,
     target: "Transistor gate",
@@ -67,7 +73,8 @@ export const worlds = [
   {
     name: "Crystal Lattice",
     short: "Lattice",
-    exponent: -9,
+    meters: 1e-9,
+    scaleLabel: "1 nm",
     anchorX: 710,
     anchorY: 320,
     target: "Silicon atom",
@@ -77,7 +84,8 @@ export const worlds = [
   {
     name: "Silicon Atom",
     short: "Atom",
-    exponent: -10,
+    meters: 1e-10,
+    scaleLabel: "1 Å",
     anchorX: 720,
     anchorY: 320,
     target: "Nucleus",

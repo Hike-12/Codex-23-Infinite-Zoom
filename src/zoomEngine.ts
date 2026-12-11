@@ -24,19 +24,36 @@ export class ZoomEngine {
   z = 0;
   target = 0;
   diving = false;
+  direction: 1 | -1 = 1;
   seek(z: number) {
     this.diving = false;
     this.target = clamp(z);
   }
   toggle() {
-    if (this.z > 6.995) this.z = this.target = 0;
+    if (!this.diving) {
+      if (this.z >= 6 && this.direction === 1) this.direction = -1;
+      if (this.z === 0 && this.direction === -1) this.direction = 1;
+    }
+    this.target = this.z;
     this.diving = !this.diving;
   }
+  reverse() {
+    this.direction = this.direction === 1 ? -1 : 1;
+    this.target = this.z;
+  }
   step(seconds: number) {
-    if (this.diving) this.target = clamp(this.target + seconds * 0.125);
+    if (this.diving)
+      this.target = Math.max(
+        0,
+        Math.min(
+          this.direction === 1 ? 6 : 7,
+          this.target + seconds * 0.125 * this.direction,
+        ),
+      );
     this.z += (this.target - this.z) * -Math.expm1(-8 * seconds);
     if (Math.abs(this.target - this.z) < 0.00008) this.z = this.target;
-    if (this.z === 7) this.diving = false;
+    if (this.diving && this.z === (this.direction === 1 ? 6 : 0))
+      this.diving = false;
   }
 }
 export function bindGestures(surface: HTMLElement, engine: ZoomEngine) {
@@ -68,9 +85,14 @@ export function bindGestures(surface: HTMLElement, engine: ZoomEngine) {
   });
   surface.addEventListener("pointermove", (e) => {
     if (!points.has(e.pointerId)) return;
+    const previousY = points.get(e.pointerId)!.clientY;
     const oldDistance = points.size === 2 ? distance() : 0;
     points.set(e.pointerId, e);
-    if (oldDistance > 0 && distance() > 0)
+    if (points.size === 1 && e.pointerType === "touch")
+      engine.seek(
+        engine.target + (previousY - e.clientY) / surface.clientHeight,
+      );
+    else if (oldDistance > 0 && distance() > 0)
       engine.seek(
         engine.target + Math.log(distance() / oldDistance) / Math.log(BASE),
       );
