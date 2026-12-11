@@ -1,6 +1,8 @@
 export type Anchor = { anchorX: number; anchorY: number };
 export const BASE = 64;
-export const clamp = (z: number) => Math.max(0, Math.min(7, z));
+export function wrap(value: number, period: number) {
+  return value - Math.floor(value / period) * period;
+}
 
 // Normalized child coordinates map into the parent as
 // parentAnchor + (childPoint - childAnchor) / BASE.
@@ -27,13 +29,9 @@ export class ZoomEngine {
   direction: 1 | -1 = 1;
   seek(z: number) {
     this.diving = false;
-    this.target = clamp(z);
+    this.target = z;
   }
   toggle() {
-    if (!this.diving) {
-      if (this.z >= 6 && this.direction === 1) this.direction = -1;
-      if (this.z === 0 && this.direction === -1) this.direction = 1;
-    }
     this.target = this.z;
     this.diving = !this.diving;
   }
@@ -42,18 +40,9 @@ export class ZoomEngine {
     this.target = this.z;
   }
   step(seconds: number) {
-    if (this.diving)
-      this.target = Math.max(
-        0,
-        Math.min(
-          this.direction === 1 ? 6 : 7,
-          this.target + seconds * 0.125 * this.direction,
-        ),
-      );
+    if (this.diving) this.target += seconds * 0.125 * this.direction;
     this.z += (this.target - this.z) * -Math.expm1(-8 * seconds);
     if (Math.abs(this.target - this.z) < 0.00008) this.z = this.target;
-    if (this.diving && this.z === (this.direction === 1 ? 6 : 0))
-      this.diving = false;
   }
 }
 export function bindGestures(surface: HTMLElement, engine: ZoomEngine) {

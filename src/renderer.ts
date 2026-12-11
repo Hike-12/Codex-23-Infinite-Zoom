@@ -1,4 +1,4 @@
-import { camera } from "./zoomEngine";
+import { camera, wrap } from "./zoomEngine";
 import { worlds } from "./layers";
 
 type Key = [number, number, number?];
@@ -190,14 +190,22 @@ export class Plate {
     this.root.hidden = true;
   }
   show(
-    index: number,
+    level: number,
     z: number,
     width: number,
     height: number,
     child: boolean,
   ) {
+    const index = wrap(level, worlds.length);
+    const cycle = Math.floor(level / worlds.length);
     const w = worlds[index],
-      m = camera(z, index, w, width, height);
+      m = camera(z, level, w, width, height);
+    // The next skyline starts inside the nucleus. Open its round aperture
+    // into the full frame before the parent atom leaves the viewport.
+    if (index === 0 && child) {
+      const radius = Math.min(50, Math.max(0, -(z - level) * 125));
+      this.bitmap.style.borderRadius = radius + "%";
+    } else this.bitmap.style.borderRadius = "";
     if (this.index !== index) {
       this.details.replaceChildren();
       ambient(this.details, index);
@@ -221,11 +229,15 @@ export class Plate {
     const minimum = bucket / Math.cbrt(2);
     const sw = Math.min(width / minimum, child ? 1440 : Infinity),
       sh = Math.min(height / minimum, child ? 640 : Infinity);
-    const key = [index, bucket, width, height, devicePixelRatio, child].join(
+    const key = [level, bucket, width, height, devicePixelRatio, child].join(
       "/",
     );
     if (key === this.lastKey) return;
     this.lastKey = key;
+    // Each nested skyline has its own twilight palette.
+    const hue = wrap(cycle * 47, 360);
+    this.bitmap.style.filter =
+      index === 0 && hue ? "hue-rotate(" + hue + "deg)" : "";
     const bitmap = this.bitmap;
     bitmap.width = Math.ceil(sw * bucket * devicePixelRatio);
     bitmap.height = Math.ceil(sh * bucket * devicePixelRatio);

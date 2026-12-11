@@ -200,6 +200,34 @@ try {
     () => document.querySelector("#depth").textContent === "7.00",
   );
   assert.equal(await depth(), "7.00");
+  await page.waitForFunction(
+    () => document.querySelector("#zoom").value === "0",
+  );
+  assert.equal(await page.locator("#title").innerText(), "Twilight City");
+  assert.equal(await page.locator("#meters").innerText(), "1.6 × 10⁻¹² m");
+  await page.locator("#play").click();
+  await page.waitForFunction(
+    () => Number(document.querySelector("#depth").textContent) > 7.06,
+  );
+  await page.locator("#reverse").click();
+  await page.waitForFunction(
+    () => Number(document.querySelector("#depth").textContent) < 6.95,
+  );
+  assert.equal(
+    await page.locator("#play").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.locator("#play").click();
+  await page.locator("#view").dispatchEvent("wheel", { deltaY: -20000 });
+  await page.waitForFunction(
+    () => Number(document.querySelector("#depth").textContent) < -10,
+  );
+  await page.locator("#view").dispatchEvent("wheel", { deltaY: 50000 });
+  await page.waitForFunction(
+    () => Number(document.querySelector("#depth").textContent) > 32,
+  );
+  assert.ok((await page.locator(".plate:not([hidden])").count()) <= 2);
+  await page.reload();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("1");
   await page.waitForFunction(
@@ -245,10 +273,7 @@ try {
     (z) => Number(document.querySelector("#depth").textContent) > z + 0.18,
     beforeSwipe,
   );
-  assert.equal(
-    await page.locator("#hint").evaluate((el) => getComputedStyle(el).opacity),
-    "0",
-  );
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#hint")).opacity === "0");
   assert.deepEqual(errors, []);
   console.log(
     "Wheel, trackpad pinch, touch pinch, auto-dive, mobile layout, endpoint, and console checks passed.",

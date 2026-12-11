@@ -1,7 +1,7 @@
 import "./style.css";
 import { Plate } from "./renderer";
 import { worlds } from "./layers";
-import { bindGestures, ZoomEngine } from "./zoomEngine";
+import { BASE, bindGestures, wrap, ZoomEngine } from "./zoomEngine";
 
 const get = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -30,22 +30,37 @@ document.querySelectorAll<HTMLElement>("[data-icon]").forEach((el) => {
   el.innerHTML = icon(el.dataset.icon as keyof typeof icons);
 });
 const number = (i: number) => String(i + 1).padStart(2, "0");
+const period = worlds.length;
+const cycleStart = () => engine.z - wrap(engine.z, period);
+const seekWorld = (index: number) => engine.seek(cycleStart() + index);
 const ticks = worlds.map((world, i) => {
   const tick = document.createElement("button");
   tick.textContent = world.scaleLabel;
   tick.setAttribute("aria-label", world.scaleLabel + ", " + world.name);
-  tick.onclick = () => engine.seek(i);
+  tick.onclick = () => seekWorld(i);
   get("rail").append(tick);
   return tick;
 });
 function measure(z: number) {
-  const index = Math.min(6, Math.floor(z));
+  const phase = wrap(z, period);
+  const index = Math.floor(phase);
   const start = Math.log10(worlds[index].meters);
   const end =
-    index < 6 ? Math.log10(worlds[index + 1].meters) : start - Math.log10(64);
-  const meters = 10 ** (start + (end - start) * (z - index));
-  const [mantissa, exponent] = meters.toExponential(1).split("e");
-  const superscript = [...String(Number(exponent))]
+    index < 6 ? Math.log10(worlds[index + 1].meters) : start - Math.log10(BASE);
+  const cycleSpan = Math.log10(
+    worlds[period - 1].meters / (BASE * worlds[0].meters),
+  );
+  const logMeters =
+    start +
+    (end - start) * (phase - index) +
+    Math.floor(z / period) * cycleSpan;
+  // Only exponentiate the fractional decade, even after hundreds of cycles.
+  const decade = Math.floor(logMeters);
+  const [mantissa, carry] = (10 ** (logMeters - decade))
+    .toExponential(1)
+    .split("e");
+  const exponent = decade + Number(carry);
+  const superscript = [...String(exponent)]
     .map((ch) => (ch === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(ch)]))
     .join("");
   return mantissa + " × 10" + superscript + " m";
@@ -62,7 +77,7 @@ const cards = worlds.map((world, i) => {
     "</span></div><strong>" +
     world.name +
     "</strong>";
-  card.onclick = () => engine.seek(i);
+  card.onclick = () => seekWorld(i);
   get("worlds").append(card);
   return card;
 });
@@ -102,19 +117,27 @@ function resize() {
   thumbnails();
 }
 new ResizeObserver(resize).observe(canvas);
-let previousLayer = -1,
+let previousLayer = Number.NaN,
   lastReadout = "",
   lastDiving: boolean | undefined;
 let measuredZ = -1;
 function updateHud() {
+  const phase = wrap(engine.z, period);
   if (measuredZ !== engine.z) {
     get("meters").textContent = measure(engine.z);
     measuredZ = engine.z;
   }
-  const i = Math.min(6, Math.round(engine.z));
-  if (previousLayer !== i) {
+  const absoluteLayer = Math.round(engine.z);
+  const i = wrap(absoluteLayer, period);
+  if (previousLayer !== absoluteLayer) {
     const w = worlds[i];
-    get("world-number").textContent = "WORLD " + number(i) + " / 07";
+    get("world-number").textContent =
+      "WORLD " +
+      number(i) +
+      " / 07" +
+      (Math.floor(absoluteLayer / period)
+        ? "  /  CYCLE " + Math.floor(absoluteLayer / period)
+        : "");
     get("title").textContent = w.name;
     get("description").textContent = w.description;
     get("layer-name").textContent = w.name;
@@ -124,7 +147,7 @@ function updateHud() {
     get("target").textContent = w.target;
     get("current").textContent = number(i);
     cards.forEach((c, k) => c.setAttribute("aria-current", String(k === i)));
-    previousLayer = i;
+    previousLayer = absoluteLayer;
   }
   if (lastDiving !== engine.diving) {
     play.setAttribute("aria-pressed", String(engine.diving));
@@ -144,10 +167,10 @@ function updateHud() {
     lastReadout = readout;
   }
   if (
-    Math.abs(range.valueAsNumber - engine.z) > 0.0005 &&
+    Math.abs(range.valueAsNumber - phase) > 0.0005 &&
     !range.matches(":active")
   )
-    range.value = String(engine.z);
+    range.value = String(phase);
 }
 let previous = 0,
   next = 0;
@@ -164,17 +187,25 @@ function frame(now: number) {
     return;
   }
   layoutChanged = false;
-  const lower = Math.min(6, Math.floor(engine.z)),
+  const lower = Math.floor(engine.z),
     fraction = engine.z - lower;
-  plates[lower % 2].show(lower, engine.z, width, height, false);
-  const inner = plates[(lower + 1) % 2];
-  if (lower < 6 && fraction > 0.04)
+  plates[wrap(lower, 2)].show(lower, engine.z, width, height, false);
+  const inner = plates[wrap(lower + 1, 2)];
+  if (fraction > 0.04 || wrap(lower, period) === period - 1)
     inner.show(lower + 1, engine.z, width, height, true);
   else inner.hide();
   updateHud();
 }
 bindGestures(canvas, engine);
-range.oninput = () => engine.seek(range.valueAsNumber);
+let scrubStart: number | undefined;
+range.addEventListener("pointerdown", () => {
+  scrubStart = cycleStart();
+});
+range.addEventListener("lostpointercapture", () => {
+  scrubStart = undefined;
+});
+range.oninput = () =>
+  engine.seek((scrubStart ?? cycleStart()) + range.valueAsNumber);
 get("minus").onclick = () => engine.seek(engine.target - 0.25);
 get("plus").onclick = () => engine.seek(engine.target + 0.25);
 play.onclick = () => {
@@ -223,7 +254,7 @@ document.addEventListener("keydown", (e) => {
         (["ArrowRight", "ArrowDown"].includes(e.key) ? 0.25 : -0.25),
     );
   }
-  if (/^[1-7]$/.test(e.key)) engine.seek(Number(e.key) - 1);
+  if (/^[1-7]$/.test(e.key)) seekWorld(Number(e.key) - 1);
 });
 resize();
 requestAnimationFrame(frame);
